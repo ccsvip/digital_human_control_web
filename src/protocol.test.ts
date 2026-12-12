@@ -23,6 +23,7 @@ function makeMessage() {
         robotCharging: false,
         robotNormal: true,
         robotErrorMessage: '',
+        volumeInfo: { systemVolume: 35, mediaVolume: 23 },
       },
       command: {
         commandType: 'task',
@@ -208,5 +209,13 @@ describe('protocol writers', () => {
         pointName: null,
       },
     });
+  });
+
+  it('音量动作携带 volume 字段，快照解析 volumeInfo', () => {
+    const action = createDeviceAction('Device-A', 'setSystemVolume', { volume: 80 });
+    expect(action.payload).toMatchObject({ action: 'setSystemVolume', volume: 80 });
+    const snapshot = parseFlowSnapshot(makeMessage());
+    expect(snapshot.deviceInfo.systemVolume).toBe(35);
+    expect(snapshot.deviceInfo.mediaVolume).toBe(23);
   });
 });

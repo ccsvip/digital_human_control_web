@@ -19,6 +19,7 @@ import {
   Popconfirm,
   Row,
   Segmented,
+  Slider,
   Space,
   Statistic,
   Steps,
@@ -285,6 +286,7 @@ function App() {
   const [messageApi, contextHolder] = message.useMessage();
   const [notificationApi, notificationHolder] = notification.useNotification({ placement: 'bottomRight', maxCount: 3 });
   const [voiceKeyword, setVoiceKeyword] = useState('');
+  const [volumeDraft, setVolumeDraft] = useState<number | null>(null);
   const [voiceGender, setVoiceGender] = useState<string>('all');
   const [previewingId, setPreviewingId] = useState<number | null>(null);
   const [bindingId, setBindingId] = useState<number | null>(null);
@@ -730,6 +732,13 @@ function App() {
           : { key: 'unknown', label: '服务已连接 · 设备未知', color: 'warning' };
   const flowName = snapshot ? (snapshot.command?.name ?? '无任务流程') : '等待设备状态';
   const battery = snapshot?.deviceInfo.robotBatteryPercent;
+  const reportedVolume = snapshot?.deviceInfo.systemVolume ?? null;
+  const shownVolume = Math.min(100, Math.max(0, volumeDraft ?? reportedVolume ?? 50));
+  const sendVolume = (value: number) => {
+    const volume = Math.min(100, Math.max(0, Math.round(value)));
+    setVolumeDraft(null);
+    if (execute('setSystemVolume', { volume })) notify(`音量已设为 ${volume}，等待设备确认`);
+  };
   const taskModeTotal = taskModes ? taskModes.guide.length + taskModes.explain.length + taskModes.unassigned.length : 0;
 
   const navDisabledReason = !canControl
@@ -1417,6 +1426,36 @@ function App() {
                   </Row>
                 </Col>
               </Row>
+              <div className="volume-control">
+                <Space size={10} align="center">
+                  <SoundOutlined className="volume-control__icon" />
+                  <div>
+                    <Text strong>设备音量</Text>
+                    <div>
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        设备回传 系统 {reportedVolume ?? '未知'} · 媒体 {snapshot?.deviceInfo.mediaVolume ?? '未知'}
+                      </Text>
+                    </div>
+                  </div>
+                </Space>
+                <Slider
+                  className="volume-control__slider"
+                  min={0}
+                  max={100}
+                  value={shownVolume}
+                  disabled={!canControl}
+                  tooltip={{ formatter: (value) => `${value ?? shownVolume}` }}
+                  onChange={(value) => setVolumeDraft(value)}
+                  onChangeComplete={(value) => sendVolume(value)}
+                />
+                <div className="volume-control__value">{shownVolume}</div>
+                <Space size={8}>
+                  <Button disabled={!canControl} onClick={() => sendVolume(0)}>静音</Button>
+                  <Button disabled={!canControl} onClick={() => sendVolume(shownVolume - 10)}>−10</Button>
+                  <Button disabled={!canControl} onClick={() => sendVolume(shownVolume + 10)}>+10</Button>
+                  <Button disabled={!canControl} onClick={() => sendVolume(100)}>最大</Button>
+                </Space>
+              </div>
             </Card>
 
             {/* 主内容网格 */}

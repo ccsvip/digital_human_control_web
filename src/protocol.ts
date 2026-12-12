@@ -18,6 +18,7 @@ export type ActionName =
   | 'textQuestion'
   | 'playText'
   | 'navigateToPoint'
+  | 'setSystemVolume'
   | 'getState';
 
 export interface ConnectionConfig {
@@ -34,6 +35,8 @@ export interface DeviceInfo {
   robotCharging: boolean | null;
   robotNormal: boolean;
   robotErrorMessage: string;
+  systemVolume: number | null;
+  mediaVolume: number | null;
 }
 
 export interface TaskNode {
@@ -71,6 +74,7 @@ export interface ActionParams {
   text?: string | null;
   point?: string | null;
   pointName?: string | null;
+  volume?: number | null;
 }
 
 export interface DeviceAction {
@@ -83,6 +87,7 @@ export interface DeviceAction {
     text: string | null;
     point: string | null;
     pointName: string | null;
+    volume?: number;
   };
 }
 
@@ -166,6 +171,15 @@ function parseTask(value: unknown, path: string): TaskNode {
   } as TaskNode;
 }
 
+function volumeField(rawInfo: Record<string, unknown>, name: string): number | null {
+  const info = rawInfo.volumeInfo;
+  if (!info || typeof info !== 'object') return null;
+  const value = (info as Record<string, unknown>)[name];
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(100, Math.max(0, Math.round(value)))
+    : null;
+}
+
 export function parseFlowSnapshot(message: unknown): FlowSnapshot {
   const root = requiredRecord(message, '状态消息');
   if (root.type !== 'device.task_flow.state') throw new Error('消息类型不是设备状态');
@@ -199,6 +213,8 @@ export function parseFlowSnapshot(message: unknown): FlowSnapshot {
     robotCharging: rawInfo.robotCharging as boolean | null,
     robotNormal: requiredBoolean(rawInfo.robotNormal, 'robotNormal'),
     robotErrorMessage: rawInfo.robotErrorMessage,
+    systemVolume: volumeField(rawInfo, 'systemVolume'),
+    mediaVolume: volumeField(rawInfo, 'mediaVolume'),
   };
 
   let command: TaskCommand | null = null;
@@ -306,6 +322,7 @@ export function createDeviceAction(
       text: params.text ?? null,
       point: params.point ?? null,
       pointName: params.pointName ?? null,
+      ...(params.volume != null ? { volume: params.volume } : {}),
     },
   };
 }

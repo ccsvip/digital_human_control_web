@@ -836,6 +836,12 @@ export function useController() {
       if (action === 'playText' && !params.text?.trim()) {
         throw new Error('播报内容不能为空');
       }
+      if (
+        action === 'setSystemVolume' &&
+        (params.volume == null || !Number.isInteger(params.volume) || params.volume < 0 || params.volume > 100)
+      ) {
+        throw new Error('音量必须是 0–100 的整数');
+      }
       if (action === 'navigateToPoint') {
         if (!currentSnapshot?.deviceInfo.robotConnected) throw new Error('机器人尚未连接');
         if (!params.point?.trim() || !params.pointName?.trim()) {
